@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import confetti from "canvas-confetti";
 import { Check, Flame, Plus, Trash2 } from "lucide-react";
@@ -216,12 +216,15 @@ function Targets() {
 function Heatmap({ activity, allDone, focus }: { activity: Record<string, number>; allDone: Record<string, boolean>; focus: Record<string, number> }) {
   const { t, lang } = useT();
   const [sel, setSel] = useState<string | null>(null);
+  const [span, setSpan] = useState(26);
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = scroller.current; if (el) el.scrollLeft = el.scrollWidth; }, [span]);
   const weeks = useMemo(() => {
-    const end = new Date(); const start = new Date(end); start.setDate(start.getDate() - 25 * 7 - end.getDay());
+    const end = new Date(); const start = new Date(end); start.setDate(start.getDate() - (span - 1) * 7 - end.getDay());
     const out: string[][] = [];
     for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) { if (d.getDay() === 0) out.push([]); out[out.length - 1]?.push(today(d)); }
     return out;
-  }, []);
+  }, [span]);
   const td = today();
   const all = weeks.flat();
   const score = (d: string) => dayScore(activity[d] ?? 0, focus[d] ?? 0);
@@ -233,17 +236,28 @@ function Heatmap({ activity, allDone, focus }: { activity: Record<string, number
   const month = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(lang === "ar" ? "ar-DZ" : "en", { month: "short" });
   const wd = lang === "ar" ? ["ح", "", "ث", "", "خ", "", "س"] : ["S", "", "T", "", "T", "", "S"];
   const s = sel ?? td;
+  const weekMins = (w?: string[]) => (w ?? []).reduce((a, d) => a + (focus[d] ?? 0) + (activity[d] ?? 0) * 10, 0);
+  const thisW = weekMins(weeks[weeks.length - 1]), lastW = weekMins(weeks[weeks.length - 2]);
+  const trend = lastW ? Math.round(((thisW - lastW) / lastW) * 100) : thisW ? 100 : 0;
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-        <h2 className="font-bold">{t("Study consistency")}</h2>
+        <div>
+          <h2 className="font-bold">{t("Study consistency")}</h2>
+          <div className="mt-1 flex gap-1">
+            {[[13, "3M"], [26, "6M"], [52, "1Y"]].map(([n, l]) => (
+              <button key={l} onClick={() => setSpan(n as number)} className={`rounded-md px-2 py-0.5 text-[11px] font-mono ${span === n ? "bg-gradient-brand text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{l}</button>
+            ))}
+          </div>
+        </div>
         <div className="flex flex-wrap gap-2 text-xs">
+          <span className={`rounded-lg px-2.5 py-1 font-mono ${trend >= 0 ? "bg-mint/20 text-mint" : "bg-flame/20 text-flame"}`}>{trend >= 0 ? "▲" : "▼"} {Math.abs(trend)}% {t("vs last week")}</span>
           {[[t("Active days"), `${active}/${all.length}`], [t("Items"), items], [t("Focus"), `${Math.floor(mins / 60)}h ${mins % 60}m`]].map(([k, v]) => (
             <span key={String(k)} className="rounded-lg bg-muted px-2.5 py-1"><span className="text-muted-foreground">{k} </span><b className="font-mono">{v}</b></span>
           ))}
         </div>
       </div>
-      <div className="flex gap-1 overflow-x-auto pb-1" dir="ltr">
+      <div ref={scroller} className="flex gap-1 overflow-x-auto pb-1" dir="ltr">
         <div className="grid grid-rows-[auto_repeat(7,0.875rem)] gap-1 pe-1 text-[10px] text-muted-foreground">
           <span className="h-3" />{wd.map((w, i) => <span key={i} className="leading-[0.875rem]">{w}</span>)}
         </div>

@@ -3,17 +3,23 @@ import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { applyTheme } from "@/lib/themes";
-import { loadUser, updateProfile, useAppState } from "@/lib/store";
+import { loadUser, savedUserId, updateProfile, useAppState } from "@/lib/store";
 import { STREAM_LABEL, type Stream } from "@/lib/syllabus";
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const s = useAppState();
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => loadUser(data.session?.user.id ?? null));
+    // Only an explicit sign-out (button) clears the account; failed token refreshes
+    // (offline, weak signal) keep the student signed in with their saved data.
+    const resolve = (id: string | null) => loadUser(id ?? savedUserId());
+    supabase.auth.getSession().then(({ data }) => resolve(data.session?.user.id ?? null), () => resolve(null));
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT") loadUser(session?.user.id ?? null);
+      if (event === "SIGNED_IN") { try { localStorage.removeItem("bacflow-signed-out"); } catch { /* */ } loadUser(session?.user.id ?? null); }
+      if (event === "SIGNED_OUT") resolve(null);
     });
-    return () => data.subscription.unsubscribe();
+    const online = () => supabase.auth.getSession().then(({ data }) => { if (data.session) loadUser(data.session.user.id); });
+    window.addEventListener("online", online);
+    return () => { data.subscription.unsubscribe(); window.removeEventListener("online", online); };
   }, []);
   useEffect(() => { applyTheme(s.theme); }, [s.theme]);
 

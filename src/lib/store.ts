@@ -47,13 +47,20 @@ const writeQueue = (q: Pending[]) => localStorage.setItem(QUEUE, JSON.stringify(
 function saveSnap() { if (state.userId) try { localStorage.setItem(SNAP, JSON.stringify(state)); } catch { /* full */ } }
 subs.add(saveSnap);
 
+/** Last account used on this device, so a flaky network never looks like a sign-out. */
+export function savedUserId(): string | null {
+  try { if (localStorage.getItem("bacflow-signed-out")) return null; return (JSON.parse(localStorage.getItem(SNAP) || "null") as State | null)?.userId ?? null; } catch { return null; }
+}
+function loadSnap(userId: string) {
+  try { const snap = JSON.parse(localStorage.getItem(SNAP) || "null") as State | null; if (snap?.userId === userId) { set(() => ({ ...snap, ready: true })); return true; } } catch { /* ignore */ }
+  return false;
+}
 export async function loadUser(userId: string | null) {
   if (!userId) { set(() => ({ ...DEFAULT, ready: true })); return; }
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     try { const snap = JSON.parse(localStorage.getItem(SNAP) || "null") as State | null; if (snap?.userId === userId) { set(() => ({ ...snap, ready: true })); return; } } catch { /* ignore */ }
   }
-  await flushPending(userId);
-  await flushFocus(userId);
+  try { await flushPending(userId); await flushFocus(userId); } catch { /* retry later */ }
   const [p, pr, a, n, t] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("progress").select("item_id").eq("user_id", userId),
@@ -62,6 +69,7 @@ export async function loadUser(userId: string | null) {
     supabase.from("targets").select("*").order("created_at"),
   ]);
   const prof = p.data;
+  if (p.error && loadSnap(userId)) return;
   set(() => ({
     userId, ready: true,
     onboarded: !!prof?.onboarded, inviteCode: prof?.invite_code ?? "",

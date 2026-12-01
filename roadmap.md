@@ -1,3 +1,6 @@
 - [x] Count completed focus sessions toward every streak display.
 - [x] Persist timer settings, running/paused time and session totals across navigation and reloads.
-- [x] Verify timer completion, saved state and regression tests.
+- [x] Verify timer completion, saved state and regression tests.- [x] Stay signed in when the connection drops / offline open.
+- [x] Consistency map: 3M/6M/1Y range, weekly trend, scroll to today.
+- [x] Focus sound menu with Quran recitations and extra ambience.
+- [ ] Timer alarm while the app is fully closed — needs push notifications (waiting on user go-ahead).

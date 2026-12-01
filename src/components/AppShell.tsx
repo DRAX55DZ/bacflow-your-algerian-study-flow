@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <button onClick={() => setDrawer(true)} title={t("Formula & mistake log")} className="size-9 flex items-center justify-center rounded-full hover:bg-muted"><NotebookPen className="size-4" /></button>
           <ThemeMenu />
-          <button onClick={() => supabase.auth.signOut()} title={t("Sign out")} className="size-9 flex items-center justify-center rounded-full hover:bg-muted"><LogOut className="size-4" /></button>
+          <button onClick={() => { try { localStorage.setItem("bacflow-signed-out", "1"); } catch { /* */ } void supabase.auth.signOut(); }} title={t("Sign out")} className="size-9 flex items-center justify-center rounded-full hover:bg-muted"><LogOut className="size-4" /></button>
         </div>
       </header>
 
