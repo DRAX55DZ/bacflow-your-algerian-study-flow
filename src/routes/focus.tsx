@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
-import { Pause, Play, RotateCcw, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
+import { SoundMenu } from "@/components/SoundMenu";
 import { Card } from "@/components/AppShell";
 import { useT } from "@/lib/i18n";
 import { today } from "@/lib/store";
@@ -29,19 +30,10 @@ const PRESETS = [
   { label: "50 / 10", work: 50, brk: 10 },
   { label: "90 / 20", work: 90, brk: 20 },
 ];
-const SOUNDS = ["Rain", "Brown noise", "Café", "Ocean", "White noise", "Deep hum"] as const;
-// Mishary Alafasy recitations (mp3quran.net), streamed and looped.
-const QURAN = [
-  { label: "سورة الملك", n: "067" }, { label: "سورة الرحمن", n: "055" }, { label: "سورة الكهف", n: "018" },
-  { label: "سورة يس", n: "036" }, { label: "سورة الواقعة", n: "056" }, { label: "سورة البقرة", n: "002" },
-] as const;
-type Sound = (typeof SOUNDS)[number] | `q${string}` | null;
 function Focus() {
   const { t } = useT();
   const { work, brk, mode, left, run, round, stats } = useFocusTimer();
-  const [sound, setSound] = useState<Sound>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const audio = useRef<AudioContext | null>(null);
   const dur = (m: Mode) => timerDuration({ work, brk, mode, left, run, round, stats, endAt: null }, m);
   useEffect(() => {
     const celebrate = (event: Event) => { if ((event as CustomEvent<{ work: boolean }>).detail.work) confetti({ particleCount: 120, spread: 90 }); };
@@ -52,32 +44,6 @@ function Focus() {
     const mm = String(Math.floor(left / 60)).padStart(2, "0"), ss = String(left % 60).padStart(2, "0");
     document.title = run ? `${mm}:${ss} · ${mode === "work" ? "Focus" : "Break"} — BacFlow` : "Focus Timer — BacFlow";
   }, [left, run, mode]);
-
-  useEffect(() => {
-    audio.current?.close(); audio.current = null;
-    if (!sound) return;
-    if (sound.startsWith("q")) {
-      const el = new Audio(`https://server8.mp3quran.net/afs/${sound.slice(1)}.mp3`); el.loop = true; el.volume = 0.8;
-      void el.play().catch(() => {});
-      return () => { el.pause(); el.src = ""; };
-    }
-    const ctx = new AudioContext(); audio.current = ctx;
-    const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate); const d = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < d.length; i++) {
-      const w = Math.random() * 2 - 1;
-      if (sound === "Brown noise") { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
-      else if (sound === "Rain") { d[i] = w * 0.35 * (Math.random() < 0.002 ? 3 : 1); }
-      else if (sound === "Ocean") { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5 * (0.55 + 0.45 * Math.sin((i / ctx.sampleRate) * Math.PI * 2 / 3)); }
-      else if (sound === "White noise") { d[i] = w * 0.3; }
-      else if (sound === "Deep hum") { d[i] = 0.25 * Math.sin((i / ctx.sampleRate) * 2 * Math.PI * 110) + 0.15 * Math.sin((i / ctx.sampleRate) * 2 * Math.PI * 220) + w * 0.02; }
-      else { last = (last + 0.05 * w) / 1.05; d[i] = last * 2 + (Math.random() < 0.0004 ? w : 0); }
-    }
-    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
-    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = sound === "Rain" || sound === "White noise" ? 2500 : 900;
-    const g = ctx.createGain(); g.gain.value = 0.25; src.connect(f).connect(g).connect(ctx.destination); src.start();
-    return () => { ctx.close(); };
-  }, [sound]);
 
   const total = Math.max(1, dur(mode));
   const r = 110, c = 2 * Math.PI * r;
@@ -115,21 +81,7 @@ function Focus() {
           <Button variant="ghost" onClick={reset} title={t("Reset")} className="rounded-full bg-muted p-3"><RotateCcw className="size-4" /></Button>
           <Button variant="ghost" onClick={skipTimer} title={t("Skip")} className="rounded-full bg-muted p-3"><SkipForward className="size-4" /></Button>
         </div>
-        <div className="mt-6 w-full max-w-md space-y-3 px-2">
-          <div className="text-xs font-bold text-muted-foreground">{t("Ambience")}</div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" onClick={() => setSound(null)} className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs ${!sound ? "bg-primary text-primary-foreground" : "bg-muted"}`}><VolumeX className="size-3" />{t("Silent")}</Button>
-            {SOUNDS.map((s) => (
-              <Button variant="ghost" key={s} onClick={() => setSound(s)} className={`flex items-center gap-1 rounded-full px-3 py-1.5 text-xs ${sound === s ? "bg-mint text-background" : "bg-muted"}`}><Volume2 className="size-3" />{t(s)}</Button>
-            ))}
-          </div>
-          <div className="text-xs font-bold text-muted-foreground">📖 {t("Quran")}</div>
-          <div className="flex flex-wrap gap-2" dir="rtl">
-            {QURAN.map((q) => (
-              <Button variant="ghost" key={q.n} onClick={() => setSound(`q${q.n}`)} className={`ar rounded-full px-3 py-1.5 text-xs ${sound === `q${q.n}` ? "bg-mint text-background" : "bg-muted"}`}>{q.label}</Button>
-            ))}
-          </div>
-        </div>
+        <SoundMenu />
       </Card>
       <div className="grid gap-4 content-start">
         <Card>
