@@ -22,6 +22,7 @@ export type Database = {
           focus_minutes: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           all_done?: boolean
           count?: number
@@ -44,6 +45,7 @@ export type Database = {
           friend_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           friend_id: string
@@ -63,6 +65,7 @@ export type Database = {
           lang: string
           unit_key: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -89,6 +92,7 @@ export type Database = {
           sender_name: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           attach_kind?: string | null
           attach_label?: string | null
@@ -121,6 +125,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -146,6 +151,7 @@ export type Database = {
           seen: boolean
           to_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_id?: string
@@ -176,6 +182,7 @@ export type Database = {
           stream: string
           theme: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -206,6 +213,7 @@ export type Database = {
           item_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           done_at?: string
           item_id: string
@@ -227,6 +235,7 @@ export type Database = {
           text: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           done?: boolean
@@ -252,7 +261,7 @@ export type Database = {
     Functions: {
       add_friend: { Args: { _code: string }; Returns: Json }
       global_leaderboard: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           days: Json
           id: string
