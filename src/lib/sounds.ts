@@ -31,7 +31,7 @@ export const SURAHS = [
   ["055", "الرحمن"], ["056", "الواقعة"], ["067", "الملك"], ["078", "النبأ"],
 ] as const;
 export const quranUrl = (reciter: string, surah: string) => {
-  const r = RECITERS.find((x) => x.id === reciter) ?? RECITERS[0];
+  const r = RECITERS.find((x) => x.id === reciter) ?? RECITERS[0]!;
   return `https://${r.server}.mp3quran.net/${r.id}/${surah}.mp3`;
 };
 

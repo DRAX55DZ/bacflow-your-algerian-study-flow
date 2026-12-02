@@ -14,7 +14,7 @@ export function SoundMenu() {
   const ar = lang === "ar";
   const [playing, setPlaying] = useState<Playing>(null);
   const [vol, setVol] = useState(60);
-  const [reciter, setReciter] = useState(RECITERS[0].id);
+  const [reciter, setReciter] = useState<string>(RECITERS[0]!.id);
   const [err, setErr] = useState("");
   useEffect(() => () => stopSound(), []);
   useEffect(() => setVolume(vol / 100), [vol]);
