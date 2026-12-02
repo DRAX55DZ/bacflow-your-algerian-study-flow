@@ -103,10 +103,10 @@ export function playSynth(id: string) {
     o.connect(g).connect(verb); o.start(at); o.stop(at + dur + 0.1);
   };
   const bar = () => {
-    const chord = PROG[step++ % PROG.length], t = c.currentTime + 0.05;
+    const chord = PROG[step++ % PROG.length]!, t = c.currentTime + 0.05;
     if (id === "space") chord.forEach((n) => tone(NOTE(n - 12), t, 7.5, 0.12, "sine"));
     else if (id === "piano") chord.forEach((n, i) => tone(NOTE(n + 12), t + i * 0.45 + Math.random() * 0.05, 2.5, 0.18, "triangle"));
-    else { chord.forEach((n) => tone(NOTE(n), t, 3.6, 0.08, "triangle")); tone(NOTE(chord[0] - 24), t, 1.8, 0.25, "sine"); tone(NOTE(chord[0] - 24), t + 2, 1.6, 0.2, "sine"); [0, 1, 2, 3].forEach((k) => tone(NOTE(chord[(k * 2) % 4] + 12), t + k * 0.9 + 0.45, 0.6, 0.06, "sine")); }
+    else { chord.forEach((n) => tone(NOTE(n), t, 3.6, 0.08, "triangle")); tone(NOTE(chord[0]! - 24), t, 1.8, 0.25, "sine"); tone(NOTE(chord[0]! - 24), t + 2, 1.6, 0.2, "sine"); [0, 1, 2, 3].forEach((k) => tone(NOTE(chord[(k * 2) % 4]! + 12), t + k * 0.9 + 0.45, 0.6, 0.06, "sine")); }
   };
   bar();
   const iv = window.setInterval(bar, id === "space" ? 6000 : 3600);

@@ -232,7 +232,7 @@ function Heatmap({ activity, allDone, focus }: { activity: Record<string, number
   const mins = all.reduce((a, d) => a + (focus[d] ?? 0), 0);
   const items = all.reduce((a, d) => a + (activity[d] ?? 0), 0);
   const best = all.reduce((b: string, d: string) => (score(d) > score(b) ? d : b), all[0] ?? td);
-  const lvl = (n: number) => (n === 0 ? "var(--heat-0)" : `color-mix(in oklab, var(--mint) ${Math.min(100, 25 + n * 15)}%, var(--heat-0))`);
+  const lvl = (n: number) => (n === 0 ? "var(--heat-0)" : `color-mix(in oklab, var(--mint) ${[0, 35, 55, 75, 100][Math.min(4, Math.ceil(n / 2))]}%, var(--heat-0))`);
   const month = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(lang === "ar" ? "ar-DZ" : "en", { month: "short" });
   const wd = lang === "ar" ? ["ح", "", "ث", "", "خ", "", "س"] : ["S", "", "T", "", "T", "", "S"];
   const s = sel ?? td;
@@ -257,20 +257,22 @@ function Heatmap({ activity, allDone, focus }: { activity: Record<string, number
           ))}
         </div>
       </div>
-      <div ref={scroller} className="flex gap-1 overflow-x-auto pb-1" dir="ltr">
-        <div className="grid grid-rows-[auto_repeat(7,0.875rem)] gap-1 pe-1 text-[10px] text-muted-foreground">
-          <span className="h-3" />{wd.map((w, i) => <span key={i} className="leading-[0.875rem]">{w}</span>)}
+      <div ref={scroller} className="overflow-x-auto overscroll-x-contain rounded-xl bg-muted/30 p-3" dir="ltr">
+        <div className="inline-grid gap-[3px]" style={{ gridTemplateColumns: `1.25rem repeat(${weeks.length}, 0.8125rem)`, gridTemplateRows: "0.875rem repeat(7, 0.8125rem)" }}>
+          <span />
+          {weeks.map((w, wi) => <span key={wi} className="overflow-visible whitespace-nowrap text-[10px] leading-none text-muted-foreground">{w[0] && (wi === 0 || w[0].slice(8) <= "07") ? month(w[0]) : ""}</span>)}
+          {wd.map((label, row) => [
+            <span key={`l${row}`} className="text-[10px] leading-[0.8125rem] text-muted-foreground">{label}</span>,
+            ...weeks.map((w, wi) => {
+              const d = w[row];
+              if (!d) return <span key={`${wi}-${row}`} />;
+              const on = d === s;
+              return <button key={d} onClick={() => setSel(d)} aria-label={d} title={d}
+                className={`rounded-[3px] ${on ? "ring-2 ring-primary" : d === td ? "ring-1 ring-foreground/70" : ""}`}
+                style={{ background: lvl(score(d)) }} />;
+            }),
+          ])}
         </div>
-        {weeks.map((w, wi) => (
-          <div key={wi} className="grid grid-rows-[auto_repeat(7,0.875rem)] gap-1">
-            <span className="h-3 text-[10px] text-muted-foreground whitespace-nowrap">{w[0] && w[0].slice(8) <= "07" ? month(w[0]) : ""}</span>
-            {w.map((d) => (
-              <button key={d} onClick={() => setSel(d)} aria-label={d}
-                className={`size-3.5 rounded-sm transition-transform hover:scale-125 ${allDone[d] ? "ring-1 ring-flame" : ""} ${d === td ? "outline outline-1 outline-offset-1 outline-foreground" : ""} ${d === sel ? "scale-125" : ""}`}
-                style={{ background: lvl(score(d)) }} />
-            ))}
-          </div>
-        ))}
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="rounded-lg bg-muted/60 px-3 py-1.5">

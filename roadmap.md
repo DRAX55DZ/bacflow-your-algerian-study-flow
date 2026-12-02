@@ -4,3 +4,5 @@
 - [x] Consistency map: 3M/6M/1Y range, weekly trend, scroll to today.
 - [x] Focus sound menu with Quran recitations and extra ambience.
 - [ ] Timer alarm while the app is fully closed — needs push notifications (waiting on user go-ahead).
+- [x] Consistency map redesign (stable grid, no glitch).
+- [x] Focus sounds menu: Quran (4 reciters), music, ambience, volume.
