@@ -1,0 +1,147 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { AnimatePresence, motion } from "framer-motion";
+import { X, ChevronRight } from "lucide-react";
+import nova from "@/assets/helper-nova.webp";
+import { streak, studiedOn, studyActivity, today, useAppState } from "@/lib/store";
+import { toggleTimer } from "@/lib/focus-timer";
+import { HELPER_NAME, MOTIVATION, SHORTCUTS, TIPS, greeting, type Line, type ShortcutAction } from "@/lib/helper";
+
+type Tab = "tip" | "motivation" | "shortcuts";
+const TABS: { id: Tab; label: Line }[] = [
+  { id: "tip", label: { en: "Tips", ar: "نصائح" } },
+  { id: "motivation", label: { en: "Motivation", ar: "تحفيز" } },
+  { id: "shortcuts", label: { en: "Shortcuts", ar: "اختصارات" } },
+];
+const GREETED = "bacflow-helper-greeted";
+
+/** Nova, a hand-written (no AI) study buddy with tips, motivation and shortcuts. */
+export function Helper({ onNotes }: { onNotes: () => void }) {
+  const s = useAppState();
+  const path = useRouterState({ select: (r) => r.location.pathname });
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>("tip");
+  const [i, setI] = useState(0);
+  const [bubble, setBubble] = useState(false);
+  const L = (l: Line) => (s.lang === "ar" ? l.ar : l.en);
+  const days = streak(s.activity, s.allDone, s.focus);
+  const studied = studiedOn(studyActivity(s.activity, s.focus), s.allDone, today());
+
+  // Say hi once a day, until the student taps or dismisses it.
+  useEffect(() => {
+    try { if (localStorage.getItem(GREETED) !== today()) setBubble(true); } catch { /* */ }
+  }, []);
+  const dismissBubble = () => { setBubble(false); try { localStorage.setItem(GREETED, today()); } catch { /* */ } };
+
+  const run = (a: ShortcutAction) => {
+    if (a === "notes") { setOpen(false); onNotes(); }
+    else if (a === "timer") toggleTimer();
+    else if (a === "helper") setOpen((o) => !o);
+    else { void navigate({ to: a }); }
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
+      if (e.key === "Escape") { setOpen(false); return; }
+      const sc = SHORTCUTS.find((x) => x.key === e.key.toUpperCase()) ?? (e.key === "?" ? SHORTCUTS.find((x) => x.action === "helper") : undefined);
+      if (!sc) return;
+      e.preventDefault();
+      run(sc.action);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const tips = TIPS[path] ?? TIPS["/"] ?? [];
+  const list = tab === "tip" ? tips : MOTIVATION;
+  const line = list.length ? list[i % list.length] : undefined;
+  const next = () => setI((n) => n + 1);
+
+  return (
+    <>
+      <AnimatePresence>
+        {bubble && !open && (
+          <motion.button
+            key="bubble"
+            initial={{ opacity: 0, y: 8, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8 }}
+            onClick={() => { dismissBubble(); setOpen(true); }}
+            className="glass fixed z-40 bottom-[10.5rem] end-4 max-w-[15rem] px-3 py-2 text-start text-sm md:bottom-28 md:end-6"
+            dir="auto"
+          >
+            {L(greeting(s.name, days, studied))}
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      <motion.button
+        onClick={() => { dismissBubble(); setOpen((o) => !o); }}
+        aria-label={L(HELPER_NAME)}
+        title={`${L(HELPER_NAME)} (H)`}
+        whileHover={{ y: -3 }} whileTap={{ scale: 0.94 }}
+        className="fixed z-40 bottom-24 end-4 size-16 overflow-hidden rounded-full border-2 border-primary bg-gradient-brand glow-violet md:bottom-6 md:end-6"
+      >
+        <img src={nova} alt="" width={64} height={64} className="size-full object-cover object-top scale-125 translate-y-2" />
+      </motion.button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.aside
+            key="panel"
+            initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.97 }}
+            transition={{ type: "spring", damping: 24, stiffness: 300 }}
+            className="glass fixed z-50 bottom-44 end-3 w-[min(22rem,calc(100%-1.5rem))] p-4 md:bottom-26 md:end-6"
+            aria-label={L(HELPER_NAME)}
+          >
+            <div className="flex items-end gap-3">
+              <img src={nova} alt={L(HELPER_NAME)} width={96} height={96} className="size-24 shrink-0 -mt-14 drop-shadow-[0_0_18px_var(--violet)]" />
+              <div className="min-w-0 flex-1">
+                <div className="font-bold text-gradient">{L(HELPER_NAME)}</div>
+                <div className="text-xs text-muted-foreground">{s.lang === "ar" ? "رفيقتك في المراجعة" : "Your study buddy"}</div>
+              </div>
+              <button onClick={() => setOpen(false)} aria-label="Close" className="size-8 shrink-0 flex items-center justify-center rounded-full hover:bg-muted"><X className="size-4" /></button>
+            </div>
+
+            <div className="mt-3 flex gap-1 rounded-full bg-muted p-1">
+              {TABS.map((x) => (
+                <button key={x.id} onClick={() => { setTab(x.id); setI(0); }} className="relative flex-1 rounded-full px-2 py-1.5 text-xs font-medium">
+                  {tab === x.id && <motion.span layoutId="helper-tab" className="absolute inset-0 rounded-full bg-gradient-brand" />}
+                  <span className={`relative ${tab === x.id ? "text-primary-foreground" : "text-muted-foreground"}`}>{L(x.label)}</span>
+                </button>
+              ))}
+            </div>
+
+            {tab !== "shortcuts" ? (
+              <div className="mt-3">
+                <AnimatePresence mode="wait">
+                  <motion.p key={`${tab}-${i}`} dir="auto" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} className="min-h-16 rounded-2xl bg-muted/60 p-3 text-sm leading-relaxed">
+                    {line ? L(line) : ""}
+                  </motion.p>
+                </AnimatePresence>
+                <button onClick={next} className="mt-2 ms-auto flex items-center gap-1 rounded-full bg-gradient-brand px-3 py-1.5 text-xs font-bold text-primary-foreground">
+                  {tab === "tip" ? (s.lang === "ar" ? "نصيحة أخرى" : "Another tip") : (s.lang === "ar" ? "واحدة أخرى" : "One more")} <ChevronRight className="size-3 rtl:rotate-180" />
+                </button>
+              </div>
+            ) : (
+              <ul className="mt-3 grid max-h-64 gap-1 overflow-auto">
+                {SHORTCUTS.map((x) => (
+                  <li key={x.key}>
+                    <button onClick={() => run(x.action)} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-sm hover:bg-muted">
+                      <kbd className="hidden md:inline-flex size-6 shrink-0 items-center justify-center rounded-md border bg-muted font-mono text-xs">{x.key}</kbd>
+                      <span className="min-w-0 flex-1 text-start">{L(x.label)}</span>
+                      <ChevronRight className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
+                    </button>
+                  </li>
+                ))}
+                <li className="hidden md:block px-2 pt-1 text-xs text-muted-foreground">{s.lang === "ar" ? "اضغط الحرف على لوحة المفاتيح في أي صفحة." : "Press the letter on your keyboard from any page."}</li>
+              </ul>
+            )}
+          </motion.aside>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

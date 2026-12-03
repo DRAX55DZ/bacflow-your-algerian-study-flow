@@ -3,23 +3,27 @@ import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { applyTheme } from "@/lib/themes";
-import { loadUser, savedUserId, updateProfile, useAppState } from "@/lib/store";
+import { getState, loadUser, savedUserId, updateProfile, useAppState } from "@/lib/store";
+import { rememberSession, resolveAccount } from "@/lib/session";
 import { STREAM_LABEL, type Stream } from "@/lib/syllabus";
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const s = useAppState();
   useEffect(() => {
-    // Only an explicit sign-out (button) clears the account; failed token refreshes
-    // (offline, weak signal) keep the student signed in with their saved data.
-    const resolve = (id: string | null) => loadUser(id ?? savedUserId());
-    supabase.auth.getSession().then(({ data }) => resolve(data.session?.user.id ?? null), () => resolve(null));
+    // Only the sign-out button ends the account. A lost or expired browser copy of the
+    // sign-in is revived from our backup; with no connection the saved progress stays open.
+    const sync = () => resolveAccount().then((id) => loadUser(id), () => loadUser(savedUserId()));
+    void sync();
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN") { try { localStorage.removeItem("bacflow-signed-out"); } catch { /* */ } loadUser(session?.user.id ?? null); }
-      if (event === "SIGNED_OUT") resolve(null);
+      rememberSession(session);
+      if (event === "SIGNED_IN" && session && getState().userId !== session.user.id) setTimeout(() => void loadUser(session.user.id), 0);
+      if (event === "SIGNED_OUT") setTimeout(() => void sync(), 0);
     });
-    const online = () => supabase.auth.getSession().then(({ data }) => { if (data.session) loadUser(data.session.user.id); });
+    const online = () => void sync();
+    const visible = () => { if (document.visibilityState === "visible") void resolveAccount().then((id) => { if (id !== getState().userId) void loadUser(id); }); };
     window.addEventListener("online", online);
-    return () => { data.subscription.unsubscribe(); window.removeEventListener("online", online); };
+    document.addEventListener("visibilitychange", visible);
+    return () => { data.subscription.unsubscribe(); window.removeEventListener("online", online); document.removeEventListener("visibilitychange", visible); };
   }, []);
   useEffect(() => { applyTheme(s.theme); }, [s.theme]);
 

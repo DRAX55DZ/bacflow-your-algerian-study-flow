@@ -9,6 +9,8 @@ import { ThemeMenu } from "@/components/ThemePicker";
 import { useFocusClock } from "@/lib/focus-timer";
 import { beep } from "@/lib/focus-alarm";
 import { useT } from "@/lib/i18n";
+import { signOutForReal } from "@/lib/session";
+import { Helper } from "@/components/Helper";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -91,12 +93,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <button onClick={() => setDrawer(true)} title={t("Formula & mistake log")} className="size-9 flex items-center justify-center rounded-full hover:bg-muted"><NotebookPen className="size-4" /></button>
           <ThemeMenu />
-          <button onClick={() => { try { localStorage.setItem("bacflow-signed-out", "1"); } catch { /* */ } void supabase.auth.signOut(); }} title={t("Sign out")} className="size-9 flex items-center justify-center rounded-full hover:bg-muted"><LogOut className="size-4" /></button>
+          <button onClick={() => void signOutForReal()} title={t("Sign out")} className="size-9 flex items-center justify-center rounded-full hover:bg-muted"><LogOut className="size-4" /></button>
         </div>
       </header>
 
       <main className="px-4 pb-28 pt-6 md:pb-10 max-w-6xl mx-auto">{children}</main>
       {alert && <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="glass fixed top-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 text-sm font-medium">{alert}</motion.div>}
+      <Helper onNotes={() => setDrawer(true)} />
       <NotesDrawer open={drawer} onClose={() => setDrawer(false)} notes={s.notes} />
     </div>
   );

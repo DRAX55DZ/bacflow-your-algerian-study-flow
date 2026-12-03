@@ -69,7 +69,8 @@ export async function loadUser(userId: string | null) {
     supabase.from("targets").select("*").order("created_at"),
   ]);
   const prof = p.data;
-  if (p.error && loadSnap(userId)) return;
+  // A failed or empty read (e.g. the sign-in is still being revived) must not wipe saved progress.
+  if ((p.error || !prof) && loadSnap(userId)) return;
   set(() => ({
     userId, ready: true,
     onboarded: !!prof?.onboarded, inviteCode: prof?.invite_code ?? "",
