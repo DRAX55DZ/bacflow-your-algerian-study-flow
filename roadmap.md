@@ -6,3 +6,7 @@
 - [ ] Timer alarm while the app is fully closed — needs push notifications (waiting on user go-ahead).
 - [x] Consistency map redesign (stable grid, no glitch).
 - [x] Focus sounds menu: Quran (4 reciters), music, ambience, volume.
+
+- [x] Stop random sign-outs (revive lost sign-in from backup).
+- [x] Nova helper: tips, motivation, shortcuts (no AI).
+- [x] Nova extra features: daily challenge, quick focus start, Bac countdown line, study break reminder.

@@ -3,12 +3,13 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, ChevronRight } from "lucide-react";
 import nova from "@/assets/helper-nova.webp";
-import { streak, studiedOn, studyActivity, today, useAppState } from "@/lib/store";
-import { toggleTimer } from "@/lib/focus-timer";
-import { HELPER_NAME, MOTIVATION, SHORTCUTS, TIPS, greeting, type Line, type ShortcutAction } from "@/lib/helper";
+import { addTarget, streak, studiedOn, studyActivity, today, useAppState } from "@/lib/store";
+import { configureTimer, toggleTimer, useFocusTimer } from "@/lib/focus-timer";
+import { HELPER_NAME, MOTIVATION, SHORTCUTS, TIPS, daysToBac, greeting, todaysChallenge, type Line, type ShortcutAction } from "@/lib/helper";
 
-type Tab = "tip" | "motivation" | "shortcuts";
+type Tab = "today" | "tip" | "motivation" | "shortcuts";
 const TABS: { id: Tab; label: Line }[] = [
+  { id: "today", label: { en: "Today", ar: "اليوم" } },
   { id: "tip", label: { en: "Tips", ar: "نصائح" } },
   { id: "motivation", label: { en: "Motivation", ar: "تحفيز" } },
   { id: "shortcuts", label: { en: "Shortcuts", ar: "اختصارات" } },
@@ -21,7 +22,7 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
   const path = useRouterState({ select: (r) => r.location.pathname });
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<Tab>("tip");
+  const [tab, setTab] = useState<Tab>("today");
   const [i, setI] = useState(0);
   const [bubble, setBubble] = useState(false);
   const L = (l: Line) => (s.lang === "ar" ? l.ar : l.en);
@@ -60,6 +61,12 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
   const list = tab === "tip" ? tips : MOTIVATION;
   const line = list.length ? list[i % list.length] : undefined;
   const next = () => setI((n) => n + 1);
+  const timer = useFocusTimer();
+  const challenge = todaysChallenge();
+  const challengeAdded = s.targets.some((x) => x.text === L(challenge));
+  const doneTargets = s.targets.filter((x) => x.done).length;
+  const focusToday = s.focus[today()] ?? 0;
+  const startFocus = () => { if (!timer.run) { configureTimer(25, 5, true); toggleTimer(); } setOpen(false); void navigate({ to: "/focus" }); };
 
   return (
     <>
@@ -114,7 +121,30 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
               ))}
             </div>
 
-            {tab !== "shortcuts" ? (
+            {tab === "today" ? (
+              <div className="mt-3 grid gap-2">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  {[
+                    { v: `🔥 ${days}`, l: s.lang === "ar" ? "سلسلة" : "streak" },
+                    { v: `${doneTargets}/${s.targets.length}`, l: s.lang === "ar" ? "أهداف" : "targets" },
+                    { v: `${focusToday}′`, l: s.lang === "ar" ? "تركيز" : "focus" },
+                  ].map((x) => (
+                    <div key={x.l} className="rounded-xl bg-muted/60 p-2"><div className="font-bold">{x.v}</div><div className="text-[10px] text-muted-foreground">{x.l}</div></div>
+                  ))}
+                </div>
+                <p className="text-center text-xs text-muted-foreground">{s.lang === "ar" ? `باقي ${daysToBac()} يوم على البكالوريا 📅` : `${daysToBac()} days left until the Bac 📅`}</p>
+                <div className="rounded-2xl bg-muted/60 p-3" dir="auto">
+                  <div className="text-xs font-bold text-flame">{s.lang === "ar" ? "⚡ تحدي اليوم" : "⚡ Today's challenge"}</div>
+                  <div className="mt-1 text-sm">{L(challenge)}</div>
+                  <button disabled={challengeAdded} onClick={() => void addTarget(L(challenge))} className="mt-2 rounded-full bg-gradient-brand px-3 py-1 text-xs font-bold text-primary-foreground disabled:opacity-60">
+                    {challengeAdded ? (s.lang === "ar" ? "✓ أضيف إلى أهدافك" : "✓ Added to your targets") : (s.lang === "ar" ? "+ أضفه إلى أهداف اليوم" : "+ Add to today's targets")}
+                  </button>
+                </div>
+                <button onClick={startFocus} className="rounded-xl border px-3 py-2 text-sm font-medium hover:bg-muted">
+                  {timer.run ? (s.lang === "ar" ? "⏱️ المؤقت يعمل — افتحه" : "⏱️ Timer running — open it") : (s.lang === "ar" ? "▶️ ابدأ 25 دقيقة تركيز الآن" : "▶️ Start a 25-min focus now")}
+                </button>
+              </div>
+            ) : tab !== "shortcuts" ? (
               <div className="mt-3">
                 <AnimatePresence mode="wait">
                   <motion.p key={`${tab}-${i}`} dir="auto" initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} className="min-h-16 rounded-2xl bg-muted/60 p-3 text-sm leading-relaxed">

@@ -66,3 +66,21 @@ export function greeting(name: string, streak: number, studiedToday: boolean): L
   if (streak > 0) return { en: `Hey${n ? ` ${n}` : ""}! Don't break your ${streak}-day streak, one small task is enough ✨`, ar: `مرحبا${n ? ` ${n}` : ""}! لا تقطع سلسلتك (${streak} يوم)، مهمة صغيرة تكفي ✨` };
   return { en: `Hi${n ? ` ${n}` : ""}! I'm Nova. Let's start a new streak today 💜`, ar: `مرحبا${n ? ` ${n}` : ""}! أنا نوفا. لنبدأ سلسلة جديدة اليوم 💜` };
 }
+
+export const BAC_DAY = new Date("2027-06-13T08:00:00+01:00");
+export const daysToBac = (now = new Date()) => Math.max(0, Math.ceil((BAC_DAY.getTime() - now.getTime()) / 86400000));
+
+export const CHALLENGES: Line[] = [
+  { en: "Solve 1 full past Bac exercise without notes", ar: "حل تمرين بكالوريا كامل بدون مراجع" },
+  { en: "Write 10 formulas from memory", ar: "اكتب 10 قوانين من الذاكرة" },
+  { en: "Explain one lesson out loud in 5 minutes", ar: "اشرح درسًا بصوت عالٍ في 5 دقائق" },
+  { en: "Redo 2 exercises you got wrong before", ar: "أعد حل تمرينين أخطأت فيهما سابقًا" },
+  { en: "Two 25-minute focus sessions, phone in another room", ar: "جلستا تركيز 25 دقيقة والهاتف في غرفة أخرى" },
+  { en: "Summarize one unit on a single page", ar: "لخّص وحدة كاملة في صفحة واحدة" },
+  { en: "Learn 5 new definitions and test yourself", ar: "احفظ 5 تعاريف جديدة واختبر نفسك" },
+];
+/** Same challenge all day, a new one each day. */
+export const todaysChallenge = (now = new Date()) => {
+  const d = Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 86400000);
+  return CHALLENGES[d % CHALLENGES.length]!;
+};
