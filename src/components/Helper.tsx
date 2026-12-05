@@ -6,16 +6,24 @@ import nova from "@/assets/helper-nova.webp";
 import { addTarget, streak, studiedOn, studyActivity, today, useAppState } from "@/lib/store";
 import { configureTimer, toggleTimer, useFocusTimer } from "@/lib/focus-timer";
 import { HELPER_NAME, MOTIVATION, SHORTCUTS, TIPS, daysToBac, greeting, todaysChallenge, type Line, type ShortcutAction } from "@/lib/helper";
+import { calcEvaluate, calcFormat } from "@/lib/calc";
 
-type Tab = "today" | "tip" | "motivation" | "calm" | "shortcuts";
+type Tab = "today" | "tip" | "motivation" | "calc" | "shortcuts";
 const TABS: { id: Tab; label: Line }[] = [
   { id: "today", label: { en: "Today", ar: "اليوم" } },
   { id: "tip", label: { en: "Tips", ar: "نصائح" } },
   { id: "motivation", label: { en: "Motivation", ar: "تحفيز" } },
-  { id: "calm", label: { en: "Calm", ar: "هدوء" } },
+  { id: "calc", label: { en: "Calc", ar: "حاسبة" } },
   { id: "shortcuts", label: { en: "Shortcuts", ar: "اختصارات" } },
 ];
 const GREETED = "bacflow-helper-greeted";
+const KEYS: { k: string; lbl: string; wide?: boolean }[] = [
+  { k: "C", lbl: "C" }, { k: "del", lbl: "⌫" }, { k: "%", lbl: "%" }, { k: "/", lbl: "÷" },
+  { k: "7", lbl: "7" }, { k: "8", lbl: "8" }, { k: "9", lbl: "9" }, { k: "*", lbl: "×" },
+  { k: "4", lbl: "4" }, { k: "5", lbl: "5" }, { k: "6", lbl: "6" }, { k: "-", lbl: "−" },
+  { k: "1", lbl: "1" }, { k: "2", lbl: "2" }, { k: "3", lbl: "3" }, { k: "+", lbl: "+" },
+  { k: "0", lbl: "0" }, { k: ".", lbl: "." }, { k: "=", lbl: "=", wide: true },
+];
 
 /** Nova, a hand-written (no AI) study buddy with tips, motivation and shortcuts. */
 export function Helper({ onNotes }: { onNotes: () => void }) {
@@ -49,6 +57,7 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
       if (e.key === "Escape") { setOpen(false); return; }
+      if (open && tab === "calc") return; // typing on the calculator, not a shortcut
       const sc = SHORTCUTS.find((x) => x.key === e.key.toUpperCase()) ?? (e.key === "?" ? SHORTCUTS.find((x) => x.action === "helper") : undefined);
       if (!sc) return;
       e.preventDefault();
@@ -67,13 +76,39 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
   const challengeAdded = s.targets.some((x) => x.text === L(challenge));
   const doneTargets = s.targets.filter((x) => x.done).length;
   const focusToday = s.focus[today()] ?? 0;
-  const [breath, setBreath] = useState(-1);
-  useEffect(() => {
-    if (breath < 0) return;
-    const t = setTimeout(() => setBreath((b) => (b >= 11 ? -1 : b + 1)), 4000);
-    return () => clearTimeout(t);
-  }, [breath]);
-  const PHASES: Line[] = [{ en: "Breathe in…", ar: "شهيق…" }, { en: "Hold…", ar: "احبس…" }, { en: "Breathe out…", ar: "زفير…" }];
+  const [expr, setExpr] = useState("");
+  const [res, setRes] = useState<string | null>(null);
+  const [err, setErr] = useState(false);
+  const press = (k: string) => {
+    setErr(false);
+    if (k === "C") { setExpr(""); setRes(null); return; }
+    if (k === "del") { setExpr((e) => e.slice(0, -1)); setRes(null); return; }
+    if (k === "=") {
+      const v = calcEvaluate(expr);
+      if (v === null) { setErr(true); return; }
+      setRes(calcFormat(v)); setExpr(""); return;
+    }
+    const isOp = "+-*/".includes(k);
+    if (k === "%") {
+      const v = calcEvaluate(res ?? expr);
+      if (v !== null) { setRes(null); setExpr(calcFormat(v / 100)); }
+      return;
+    }
+    if (res !== null) {
+      setExpr(isOp ? res + k : k === "." ? "0." : k);
+      setRes(null);
+      return;
+    }
+    if (isOp) {
+      if (!expr) { if (k === "-") setExpr("-"); return; }
+      setExpr(/[+\-*/]$/.test(expr) ? expr.slice(0, -1) + k : expr + k);
+      return;
+    }
+    const last = expr.split(/[+\-*/]/).pop() ?? "";
+    if (k === "." && last.includes(".")) return;
+    if (k === "0" && last === "0") return;
+    setExpr(expr + k);
+  };
   const undone = s.targets.find((x) => !x.done);
   const nextStep: { text: Line; act?: () => void; btn?: Line } = !studied && focusToday === 0
     ? { text: { en: "You haven't studied yet today. One 25-min session saves your streak.", ar: "لم تراجع اليوم بعد. جلسة 25 دقيقة تحفظ سلسلتك." } }
@@ -165,15 +200,22 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
                   {timer.run ? (s.lang === "ar" ? "⏱️ المؤقت يعمل — افتحه" : "⏱️ Timer running — open it") : (s.lang === "ar" ? "▶️ ابدأ 25 دقيقة تركيز الآن" : "▶️ Start a 25-min focus now")}
                 </button>
               </div>
-            ) : tab === "calm" ? (
-              <div className="mt-3 grid place-items-center gap-3 py-2 text-center">
-                <motion.div animate={{ scale: breath < 0 ? 0.7 : breath % 3 === 0 ? 1 : breath % 3 === 1 ? 1 : 0.6 }} transition={{ duration: 4, ease: "easeInOut" }} className="size-28 rounded-full bg-gradient-brand glow-violet grid place-items-center text-sm font-bold text-primary-foreground">
-                  {breath < 0 ? "🌙" : L(PHASES[breath % 3]!)}
-                </motion.div>
-                <p className="text-xs text-muted-foreground">{s.lang === "ar" ? "تمرين تنفس لدقيقة قبل المراجعة أو عند التوتر." : "A 1-minute breathing exercise for stress or before studying."}</p>
-                <button onClick={() => setBreath(breath < 0 ? 0 : -1)} className="rounded-full bg-gradient-brand px-4 py-1.5 text-xs font-bold text-primary-foreground">
-                  {breath < 0 ? (s.lang === "ar" ? "ابدأ" : "Start") : (s.lang === "ar" ? "توقف" : "Stop")}
-                </button>
+            ) : tab === "calc" ? (
+              <div className="mt-3 grid gap-2">
+                <div className="rounded-2xl bg-muted/60 p-3" dir="ltr">
+                  <div className="min-h-4 truncate text-end text-xs text-muted-foreground">{expr ? expr.replace(/\*/g, "×").replace(/\//g, "÷") : res ? "=" : " "}</div>
+                  <div className={`truncate text-end text-2xl font-bold tabular-nums ${err ? "text-destructive" : ""}`} dir="auto">
+                    {err ? (s.lang === "ar" ? "خطأ" : "Error") : res ?? (expr ? expr.replace(/\*/g, "×").replace(/\//g, "÷") : "0")}
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {KEYS.map((x) => (
+                    <button key={x.k} onClick={() => press(x.k)} aria-label={x.k} className={`rounded-xl px-2 py-2 text-sm font-bold tabular-nums ${x.k === "=" ? "col-span-2 bg-gradient-brand text-primary-foreground" : x.k === "C" || x.k === "del" || x.k === "%" ? "bg-muted text-muted-foreground" : "border hover:bg-muted"}`}>
+                      {x.lbl}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-center text-xs text-muted-foreground">{s.lang === "ar" ? "لحساب المعاملات والنقاط بسرعة." : "For coefficients and scores fast."}</p>
               </div>
             ) : tab !== "shortcuts" ? (
               <div className="mt-3">
