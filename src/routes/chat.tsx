@@ -33,7 +33,7 @@ function fmt(t: string) {
 
 function Chat() {
   const s = useAppState();
-  const uid = s.userId!;
+  const uid = s.userId ?? "";
   const [friends, setFriends] = useState<Friend[]>([]);
   const [room, setRoom] = useState("group");
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -51,7 +51,10 @@ function Chat() {
       (p) => setMsgs((m) => (m.some((x) => x.id === (p.new as Msg).id) ? m : [...m, p.new as Msg]))).subscribe();
     return () => { alive = false; supabase.removeChannel(ch); };
   }, [room]);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs]);
+  useEffect(() => {
+    const scroller = end.current?.parentElement;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }, [msgs]);
 
   const send = async (extra: Partial<Msg> = {}, body = text) => {
     if (!body.trim() && !extra.attach_kind) return;
@@ -75,27 +78,27 @@ function Chat() {
   const rooms = [{ id: "group", name: "Global Study Chat", ar: "دردشة الجميع" }, ...friends.map((f) => ({ id: dmRoom(uid, f.id), name: f.name, ar: "" }))];
 
   return (
-    <div className="grid gap-4 md:grid-cols-[16rem_1fr] md:h-[calc(100vh-11rem)]">
-      <Card className="p-2 overflow-auto flex md:block gap-1">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[16rem_minmax(0,1fr)] md:h-[calc(100dvh-11rem)]">
+      <Card className="min-w-0 p-2 overflow-auto flex md:block gap-1">
         {rooms.map((r) => (
-          <button key={r.id} onClick={() => setRoom(r.id)} className={`shrink-0 md:w-full rounded-xl p-3 text-start text-sm ${room === r.id ? "bg-accent" : "hover:bg-muted"}`}>
-            <div className="font-medium">{lang === "ar" && r.ar ? r.ar : r.name}</div>{r.ar && lang !== "ar" && <div className="ar text-xs text-muted-foreground">{r.ar}</div>}
+          <button key={r.id} onClick={() => setRoom(r.id)} className={`shrink-0 max-w-56 md:max-w-none md:w-full rounded-xl p-3 text-start text-sm ${room === r.id ? "bg-accent" : "hover:bg-muted"}`}>
+            <div className="font-medium truncate">{lang === "ar" && r.ar ? r.ar : r.name}</div>{r.ar && lang !== "ar" && <div className="ar text-xs text-muted-foreground">{r.ar}</div>}
           </button>
         ))}
         {friends.length === 0 && <p className="p-3 text-xs text-muted-foreground">{t("Add friends to see their messages.")}</p>}
       </Card>
-      <Card className="flex flex-col p-0 h-[60vh] md:h-auto">
-        <div className="flex-1 overflow-auto p-4 space-y-3">
+       <Card className="min-w-0 min-h-0 flex flex-col p-0 h-[55dvh] md:h-auto overflow-hidden">
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain p-3 sm:p-4 space-y-3">
           {msgs.length === 0 && <p className="text-sm text-muted-foreground">{t("No messages yet — say hi 👋")}</p>}
           {msgs.map((m) => {
             const mine = m.sender_id === uid; const I = m.attach_kind ? icon[m.attach_kind] ?? FileText : null;
             return (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} key={m.id} className={`flex ${mine ? "justify-end" : ""}`}>
-                <div className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm ${mine ? "bg-gradient-brand text-primary-foreground" : "bg-muted"}`}>
+                <div className={`min-w-0 max-w-[85%] sm:max-w-[75%] rounded-2xl px-3 py-2 text-sm [overflow-wrap:anywhere] ${mine ? "bg-gradient-brand text-primary-foreground" : "bg-muted"}`}>
                   {!mine && <div className="text-xs font-bold text-cyan mb-0.5">{m.sender_name}</div>}
                   {m.text && <div dir="auto">{fmt(m.text)}</div>}
                   {I && (
-                    <button disabled={!m.attach_path} onClick={() => m.attach_path && open(m.attach_path)} className="mt-2 flex items-center gap-2 rounded-xl bg-background/30 p-2 text-xs text-left">
+                    <button disabled={!m.attach_path} onClick={() => m.attach_path && open(m.attach_path)} className="mt-2 flex max-w-full items-center gap-2 rounded-xl bg-background/30 p-2 text-xs text-start whitespace-normal [overflow-wrap:anywhere]">
                       <I className="size-4 shrink-0" />{m.attach_label}
                     </button>
                   )}
@@ -106,7 +109,7 @@ function Chat() {
           <div ref={end} />
         </div>
         {err && <p className="px-4 text-xs text-flame">{err}</p>}
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2 border-t p-3">
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-t p-2 sm:p-3">
           <input ref={file} type="file" accept="application/pdf,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
           <button type="button" title="Attach PDF or image (max 20 MB)" onClick={() => file.current?.click()} className="size-9 flex items-center justify-center rounded-lg hover:bg-muted"><Paperclip className="size-4" /></button>
           <input dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Message… (**bold**, _italic_)")} className="flex-1 min-w-0 rounded-xl bg-muted px-3 py-2 text-sm outline-none" />

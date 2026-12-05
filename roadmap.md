@@ -10,3 +10,4 @@
 - [x] Stop random sign-outs (revive lost sign-in from backup).
 - [x] Nova helper: tips, motivation, shortcuts (no AI).
 - [x] Nova extra features: daily challenge, quick focus start, Bac countdown line, study break reminder.
+- [x] Fix mobile chat sizing and message wrapping, increase Nova panel opacity, and add a persistent Settings visibility switch.

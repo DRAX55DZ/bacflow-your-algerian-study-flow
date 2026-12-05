@@ -11,6 +11,7 @@ import { beep } from "@/lib/focus-alarm";
 import { useT } from "@/lib/i18n";
 import { signOutForReal } from "@/lib/session";
 import { Helper } from "@/components/Helper";
+import { useHelperVisible } from "@/lib/helper-visibility";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -24,6 +25,7 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const s = useAppState();
+  const helperVisible = useHelperVisible();
   useFocusClock(s.userId);
   useEffect(() => {
     const alarm = (event: Event) => {
@@ -99,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main className="px-4 pb-28 pt-6 md:pb-10 max-w-6xl mx-auto">{children}</main>
       {alert && <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="glass fixed top-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 text-sm font-medium">{alert}</motion.div>}
-      <Helper onNotes={() => setDrawer(true)} />
+      {helperVisible && <Helper onNotes={() => setDrawer(true)} />}
       <NotesDrawer open={drawer} onClose={() => setDrawer(false)} notes={s.notes} />
     </div>
   );

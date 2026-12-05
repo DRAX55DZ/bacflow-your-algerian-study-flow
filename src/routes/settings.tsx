@@ -3,6 +3,8 @@ import { Card } from "@/components/AppShell";
 import { ThemeGrid } from "@/components/ThemePicker";
 import { updateProfile } from "@/lib/store";
 import { useT } from "@/lib/i18n";
+import { Switch } from "@/components/ui/switch";
+import { setHelperVisible, useHelperVisible } from "@/lib/helper-visibility";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -20,8 +22,15 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   const { t, lang } = useT();
+  const helperVisible = useHelperVisible();
   return (
     <div className="grid gap-4">
+      <Card>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+          <label htmlFor="show-nova" className="min-w-0 text-lg font-bold">{lang === "ar" ? "إظهار نوفا" : "Show Nova"}</label>
+          <Switch id="show-nova" checked={helperVisible} onCheckedChange={setHelperVisible} />
+        </div>
+      </Card>
       <Card>
         <h1 className="text-lg font-bold mb-1">{t("Language")}</h1>
         <p className="text-sm text-muted-foreground mb-4">{t("Choose the language of the whole app.")}</p>

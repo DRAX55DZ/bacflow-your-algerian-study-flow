@@ -76,7 +76,7 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
             key="bubble"
             initial={{ opacity: 0, y: 8, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8 }}
             onClick={() => { dismissBubble(); setOpen(true); }}
-            className="glass fixed z-40 bottom-[10.5rem] end-4 max-w-[15rem] px-3 py-2 text-start text-sm md:bottom-28 md:end-6"
+            className="fixed rounded-2xl border bg-popover/95 text-popover-foreground shadow-lg z-40 bottom-[10.5rem] end-4 max-w-[15rem] px-3 py-2 text-start text-sm md:bottom-28 md:end-6"
             dir="auto"
           >
             {L(greeting(s.name, days, studied))}
@@ -100,7 +100,7 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
             key="panel"
             initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ type: "spring", damping: 24, stiffness: 300 }}
-            className="glass fixed z-50 bottom-44 end-3 w-[min(22rem,calc(100%-1.5rem))] p-4 md:bottom-26 md:end-6"
+            className="fixed rounded-2xl border bg-popover/95 text-popover-foreground shadow-xl z-50 bottom-44 end-3 w-[min(22rem,calc(100%-1.5rem))] p-4 md:bottom-26 md:end-6"
             aria-label={L(HELPER_NAME)}
           >
             <div className="flex items-end gap-3">
