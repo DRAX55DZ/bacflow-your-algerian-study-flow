@@ -7,11 +7,12 @@ import { addTarget, streak, studiedOn, studyActivity, today, useAppState } from 
 import { configureTimer, toggleTimer, useFocusTimer } from "@/lib/focus-timer";
 import { HELPER_NAME, MOTIVATION, SHORTCUTS, TIPS, daysToBac, greeting, todaysChallenge, type Line, type ShortcutAction } from "@/lib/helper";
 
-type Tab = "today" | "tip" | "motivation" | "shortcuts";
+type Tab = "today" | "tip" | "motivation" | "calm" | "shortcuts";
 const TABS: { id: Tab; label: Line }[] = [
   { id: "today", label: { en: "Today", ar: "اليوم" } },
   { id: "tip", label: { en: "Tips", ar: "نصائح" } },
   { id: "motivation", label: { en: "Motivation", ar: "تحفيز" } },
+  { id: "calm", label: { en: "Calm", ar: "هدوء" } },
   { id: "shortcuts", label: { en: "Shortcuts", ar: "اختصارات" } },
 ];
 const GREETED = "bacflow-helper-greeted";
@@ -66,6 +67,21 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
   const challengeAdded = s.targets.some((x) => x.text === L(challenge));
   const doneTargets = s.targets.filter((x) => x.done).length;
   const focusToday = s.focus[today()] ?? 0;
+  const [breath, setBreath] = useState(-1);
+  useEffect(() => {
+    if (breath < 0) return;
+    const t = setTimeout(() => setBreath((b) => (b >= 11 ? -1 : b + 1)), 4000);
+    return () => clearTimeout(t);
+  }, [breath]);
+  const PHASES: Line[] = [{ en: "Breathe in…", ar: "شهيق…" }, { en: "Hold…", ar: "احبس…" }, { en: "Breathe out…", ar: "زفير…" }];
+  const undone = s.targets.find((x) => !x.done);
+  const nextStep: { text: Line; act?: () => void; btn?: Line } = !studied && focusToday === 0
+    ? { text: { en: "You haven't studied yet today. One 25-min session saves your streak.", ar: "لم تراجع اليوم بعد. جلسة 25 دقيقة تحفظ سلسلتك." } }
+    : undone
+    ? { text: { en: `Next target: ${undone.text}`, ar: `الهدف التالي: ${undone.text}` } }
+    : s.targets.length === 0
+    ? { text: { en: "No targets yet. Add today's challenge below!", ar: "لا أهداف بعد. أضف تحدي اليوم!" } }
+    : { text: { en: "All targets done! Log a formula or mistake to lock it in.", ar: "أنجزت كل الأهداف! دوّن قانونًا أو خطأ لتثبيته." }, act: () => { setOpen(false); onNotes(); }, btn: { en: "Open log", ar: "افتح السجل" } };
   const startFocus = () => { if (!timer.run) { configureTimer(25, 5, true); toggleTimer(); } setOpen(false); void navigate({ to: "/focus" }); };
 
   return (
@@ -132,6 +148,11 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
                     <div key={x.l} className="rounded-xl bg-muted/60 p-2"><div className="font-bold">{x.v}</div><div className="text-[10px] text-muted-foreground">{x.l}</div></div>
                   ))}
                 </div>
+                <div className="rounded-2xl border border-primary/40 bg-primary/10 p-3 text-sm" dir="auto">
+                  <div className="text-xs font-bold text-primary">{s.lang === "ar" ? "🎯 خطوتك التالية" : "🎯 Your next step"}</div>
+                  <div className="mt-1">{L(nextStep.text)}</div>
+                  {nextStep.act && nextStep.btn && <button onClick={nextStep.act} className="mt-2 rounded-full bg-gradient-brand px-3 py-1 text-xs font-bold text-primary-foreground">{L(nextStep.btn)}</button>}
+                </div>
                 <p className="text-center text-xs text-muted-foreground">{s.lang === "ar" ? `باقي ${daysToBac()} يوم على البكالوريا 📅` : `${daysToBac()} days left until the Bac 📅`}</p>
                 <div className="rounded-2xl bg-muted/60 p-3" dir="auto">
                   <div className="text-xs font-bold text-flame">{s.lang === "ar" ? "⚡ تحدي اليوم" : "⚡ Today's challenge"}</div>
@@ -142,6 +163,16 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
                 </div>
                 <button onClick={startFocus} className="rounded-xl border px-3 py-2 text-sm font-medium hover:bg-muted">
                   {timer.run ? (s.lang === "ar" ? "⏱️ المؤقت يعمل — افتحه" : "⏱️ Timer running — open it") : (s.lang === "ar" ? "▶️ ابدأ 25 دقيقة تركيز الآن" : "▶️ Start a 25-min focus now")}
+                </button>
+              </div>
+            ) : tab === "calm" ? (
+              <div className="mt-3 grid place-items-center gap-3 py-2 text-center">
+                <motion.div animate={{ scale: breath < 0 ? 0.7 : breath % 3 === 0 ? 1 : breath % 3 === 1 ? 1 : 0.6 }} transition={{ duration: 4, ease: "easeInOut" }} className="size-28 rounded-full bg-gradient-brand glow-violet grid place-items-center text-sm font-bold text-primary-foreground">
+                  {breath < 0 ? "🌙" : L(PHASES[breath % 3]!)}
+                </motion.div>
+                <p className="text-xs text-muted-foreground">{s.lang === "ar" ? "تمرين تنفس لدقيقة قبل المراجعة أو عند التوتر." : "A 1-minute breathing exercise for stress or before studying."}</p>
+                <button onClick={() => setBreath(breath < 0 ? 0 : -1)} className="rounded-full bg-gradient-brand px-4 py-1.5 text-xs font-bold text-primary-foreground">
+                  {breath < 0 ? (s.lang === "ar" ? "ابدأ" : "Start") : (s.lang === "ar" ? "توقف" : "Stop")}
                 </button>
               </div>
             ) : tab !== "shortcuts" ? (
