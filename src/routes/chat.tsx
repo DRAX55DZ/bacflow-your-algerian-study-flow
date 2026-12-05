@@ -78,7 +78,7 @@ function Chat() {
   const rooms = [{ id: "group", name: "Global Study Chat", ar: "دردشة الجميع" }, ...friends.map((f) => ({ id: dmRoom(uid, f.id), name: f.name, ar: "" }))];
 
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[16rem_minmax(0,1fr)] md:h-[calc(100dvh-11rem)]">
+    <div className="grid min-w-0 h-[calc(100dvh-21rem)] min-h-72 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-3 md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-1 md:h-[calc(100dvh-11rem)]">
       <Card className="min-w-0 p-2 overflow-auto flex md:block gap-1">
         {rooms.map((r) => (
           <button key={r.id} onClick={() => setRoom(r.id)} className={`shrink-0 max-w-56 md:max-w-none md:w-full rounded-xl p-3 text-start text-sm ${room === r.id ? "bg-accent" : "hover:bg-muted"}`}>
@@ -87,7 +87,7 @@ function Chat() {
         ))}
         {friends.length === 0 && <p className="p-3 text-xs text-muted-foreground">{t("Add friends to see their messages.")}</p>}
       </Card>
-       <Card className="min-w-0 min-h-0 flex flex-col p-0 h-[55dvh] md:h-auto overflow-hidden">
+       <Card className="min-w-0 min-h-0 flex flex-col p-0 h-full overflow-hidden">
         <div className="min-h-0 flex-1 overflow-auto overscroll-contain p-3 sm:p-4 space-y-3">
           {msgs.length === 0 && <p className="text-sm text-muted-foreground">{t("No messages yet — say hi 👋")}</p>}
           {msgs.map((m) => {
