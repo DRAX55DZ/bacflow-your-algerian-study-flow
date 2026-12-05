@@ -215,7 +215,7 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
                     </button>
                   ))}
                 </div>
-                <p className="text-center text-xs text-muted-foreground">{s.lang === "ar" ? "لحساب المعاملات والنقاط بسرعة." : "For coefficients and scores fast."}</p>
+                <p className="text-center text-xs text-muted-foreground">{"\n"}</p>
               </div>
             ) : tab !== "shortcuts" ? (
               <div className="mt-3">
