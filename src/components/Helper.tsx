@@ -110,6 +110,9 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
     setExpr(expr + k);
   };
   const undone = s.targets.find((x) => !x.done);
+  const mood = focusToday >= 60 ? { e: "✌️😏", t: { en: "Smug mode: 60+ min. Too easy.", ar: "وضع الغرور: +60 دقيقة. سهلة جداً." } }
+    : focusToday >= 10 ? { e: "🤓📚", t: { en: "Only that much? *adjusts librarian glasses*", ar: "فقط هذا؟ *تعدّل نظارة أمينة المكتبة*" } }
+    : { e: "😱🌀", t: { en: "Zero focus… existential dread intensifies.", ar: "صفر تركيز… الرعب الوجودي يتصاعد." } };
   const nextStep: { text: Line; act?: () => void; btn?: Line } = !studied && focusToday === 0
     ? { text: { en: "You haven't studied yet today. One 25-min session saves your streak.", ar: "لم تراجع اليوم بعد. جلسة 25 دقيقة تحفظ سلسلتك." } }
     : undone
@@ -132,6 +135,7 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
           >
             {L(greeting(s.name, days, studied))}
           </motion.button>
+      <motion.span key={mood.e} title={L(mood.t)} initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: [0, -12, 12, 0] }} transition={{ rotate: { repeat: Infinity, duration: 2.4 } }} className="pointer-events-none fixed z-40 bottom-[8.5rem] end-2 rounded-full border bg-popover px-1.5 py-0.5 text-sm shadow-lg md:bottom-[4.5rem] md:end-4">{mood.e}</motion.span>
         )}
       </AnimatePresence>
 
