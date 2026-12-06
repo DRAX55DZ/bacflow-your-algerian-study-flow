@@ -135,7 +135,6 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
           >
             {L(greeting(s.name, days, studied))}
           </motion.button>
-      <motion.span key={mood.e} title={L(mood.t)} initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: [0, -12, 12, 0] }} transition={{ rotate: { repeat: Infinity, duration: 2.4 } }} className="pointer-events-none fixed z-40 bottom-[8.5rem] end-2 rounded-full border bg-popover px-1.5 py-0.5 text-sm shadow-lg md:bottom-[4.5rem] md:end-4">{mood.e}</motion.span>
         )}
       </AnimatePresence>
 
@@ -148,6 +147,7 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
       >
         <img src={nova} alt="" width={64} height={64} className="size-full object-cover object-top scale-125 translate-y-2" />
       </motion.button>
+      <motion.span key={mood.e} title={L(mood.t)} initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: [0, -12, 12, 0] }} transition={{ rotate: { repeat: Infinity, duration: 2.4 } }} className="pointer-events-none fixed z-40 bottom-[8.5rem] end-2 rounded-full border bg-popover px-1.5 py-0.5 text-sm shadow-lg md:bottom-[4.5rem] md:end-4">{mood.e}</motion.span>
 
       <AnimatePresence>
         {open && (
