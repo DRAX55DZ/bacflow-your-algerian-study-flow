@@ -183,6 +183,10 @@ export function Helper({ onNotes }: { onNotes: () => void }) {
                     <div key={x.l} className="rounded-xl bg-muted/60 p-2"><div className="font-bold">{x.v}</div><div className="text-[10px] text-muted-foreground">{x.l}</div></div>
                   ))}
                 </div>
+                <div className="rounded-2xl border bg-muted/60 p-3 text-sm" dir="auto">
+                  <div className="text-xs font-bold text-mint">{s.lang === "ar" ? "💜 نوفا تتابع تركيزك" : "💜 Nova checks your focus"}</div>
+                  <div className="mt-1">{focusToday === 0 ? (s.lang === "ar" ? "لم تركز اليوم بعد… 25 دقيقة فقط وسأكون فخورة بك!" : "No focus yet today… just 25 minutes and I'll be proud of you!") : focusToday < 60 ? (s.lang === "ar" ? `${focusToday} دقيقة تركيز — بداية رائعة! حاول الوصول إلى ساعة.` : `${focusToday} min focused — great start! Try to reach 1 hour.`) : focusToday < 180 ? (s.lang === "ar" ? `${focusToday} دقيقة! أنت في المسار الصحيح، لا تنسَ شرب الماء 💧` : `${focusToday} min! You're on track — don't forget to drink water 💧`) : (s.lang === "ar" ? `${focusToday} دقيقة! عمل بطولي — خذ استراحة حقيقية وارتح 😴` : `${focusToday} min! Heroic work — take a real break and rest 😴`)}</div>
+                </div>
                 <div className="rounded-2xl border border-primary/40 bg-primary/10 p-3 text-sm" dir="auto">
                   <div className="text-xs font-bold text-primary">{s.lang === "ar" ? "🎯 خطوتك التالية" : "🎯 Your next step"}</div>
                   <div className="mt-1">{L(nextStep.text)}</div>

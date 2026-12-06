@@ -30,7 +30,11 @@ let pending: Promise<string | null> | null = null;
 export function resolveAccount(): Promise<string | null> {
   pending ??= (async () => {
     let session: Session | null = null;
-    try { session = (await supabase.auth.getSession()).data.session; } catch { /* lock or storage hiccup */ }
+    // On wake-up the client may still be refreshing; reusing the old backup token at the same time revokes the sign-in.
+    for (let i = 0; i < 3 && !session; i++) {
+      try { session = (await supabase.auth.getSession()).data.session; } catch { /* lock or storage hiccup */ }
+      if (!session && i < 2) await new Promise((r) => setTimeout(r, 1200));
+    }
     if (session) { rememberSession(session); return session.user.id; }
     try { if (localStorage.getItem(SIGNED_OUT)) return null; } catch { /* */ }
     const b = read();
@@ -38,7 +42,11 @@ export function resolveAccount(): Promise<string | null> {
       try {
         const r = await supabase.auth.refreshSession({ refresh_token: b.refresh_token });
         if (r.data.session) { rememberSession(r.data.session); return r.data.session.user.id; }
-        if (r.error && !isAuthRetryableFetchError(r.error)) { try { localStorage.removeItem(BACKUP); } catch { /* */ } return null; }
+        if (r.error && !isAuthRetryableFetchError(r.error)) {
+          const again = (await supabase.auth.getSession()).data.session;
+          if (again) { rememberSession(again); return again.user.id; }
+          try { localStorage.removeItem(BACKUP); } catch { /* */ } return null;
+        }
       } catch { /* network */ }
       return b.user_id; // can't reach the server: keep the saved progress, retry later
     }
