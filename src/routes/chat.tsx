@@ -48,7 +48,15 @@ function Chat() {
     let alive = true;
     supabase.from("messages").select("*").eq("room", room).order("created_at").limit(200).then(({ data }) => { if (alive) setMsgs((data ?? []) as Msg[]); });
     const ch = supabase.channel(room === "group" ? "global_study_chat" : `room-${room}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `room=eq.${room}` },
-      (p) => setMsgs((m) => (m.some((x) => x.id === (p.new as Msg).id) ? m : [...m, p.new as Msg]))).subscribe();
+      (p) => {
+        const n = p.new as Msg;
+        setMsgs((m) => (m.some((x) => x.id === n.id) ? m : [...m, n]));
+        try {
+          if (n.sender_id !== uid && document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted")
+            new Notification(`💬 ${n.sender_name}`, { body: n.text || n.attach_label || "📎", icon: "/favicon.png" });
+        } catch { /* unsupported */ }
+      }).subscribe();
+    try { if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission(); } catch { /* */ }
     return () => { alive = false; supabase.removeChannel(ch); };
   }, [room]);
   useEffect(() => {
@@ -97,7 +105,7 @@ function Chat() {
                 <div className={`min-w-0 max-w-[85%] sm:max-w-[75%] rounded-2xl px-3 py-2 text-sm [overflow-wrap:anywhere] ${mine ? "bg-gradient-brand text-primary-foreground" : "bg-muted"}`}>
                   {!mine && <div className="text-xs font-bold text-cyan mb-0.5">{m.sender_name}</div>}
                   {m.text && <div dir="auto">{fmt(m.text)}</div>}
-                  {I && (
+                  {m.attach_kind === "image" && m.attach_path ? <ChatImage path={m.attach_path} alt={m.attach_label ?? ""} onOpen={() => open(m.attach_path!)} /> : I && (
                     <button disabled={!m.attach_path} onClick={() => m.attach_path && open(m.attach_path)} className="mt-2 flex max-w-full items-center gap-2 rounded-xl bg-background/30 p-2 text-xs text-start whitespace-normal [overflow-wrap:anywhere]">
                       <I className="size-4 shrink-0" />{m.attach_label}
                     </button>
@@ -117,5 +125,15 @@ function Chat() {
         </form>
       </Card>
     </div>
+  );
+}
+
+function ChatImage({ path, alt, onOpen }: { path: string; alt: string; onOpen: () => void }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => { let on = true; void supabase.storage.from("chat-files").createSignedUrl(path, 3600).then(({ data }) => { if (on && data) setUrl(data.signedUrl); }); return () => { on = false; }; }, [path]);
+  return (
+    <button onClick={onOpen} className="mt-2 block overflow-hidden rounded-xl bg-background/30">
+      {url ? <img src={url} alt={alt} loading="lazy" className="max-h-64 w-auto max-w-full object-contain" /> : <div className="h-40 w-48 animate-pulse" />}
+    </button>
   );
 }
