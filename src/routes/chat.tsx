@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { BookOpen, FileText, Image, Paperclip, Send } from "lucide-react";
+import { BookOpen, FileText, Image, Mic, Paperclip, Send, Square } from "lucide-react";
 import { Card } from "@/components/AppShell";
 import { useAppState } from "@/lib/store";
 import { fetchFriends, type Friend } from "@/lib/friends";
@@ -78,6 +78,24 @@ function Chat() {
     if (error) return setErr(error.message);
     send({ attach_kind: f.type.includes("pdf") ? "pdf" : "image", attach_label: f.name, attach_path: path }, "");
   };
+  const [rec, setRec] = useState<MediaRecorder | null>(null);
+  const voice = async () => {
+    if (rec) { rec.stop(); setRec(null); return; }
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const r = new MediaRecorder(st); const parts: Blob[] = [];
+      r.ondataavailable = (e) => parts.push(e.data);
+      r.onstop = async () => {
+        st.getTracks().forEach((t) => t.stop());
+        const b = new Blob(parts, { type: r.mimeType || "audio/webm" });
+        const path = `${uid}/${crypto.randomUUID()}-voice.webm`;
+        const { error } = await supabase.storage.from("chat-files").upload(path, b, { contentType: b.type });
+        if (error) return setErr(error.message);
+        send({ attach_kind: "voice", attach_label: "🎤 Voice", attach_path: path }, "");
+      };
+      r.start(); setRec(r);
+    } catch { setErr("Microphone not available"); }
+  };
   const open = async (path: string) => {
     const { data } = await supabase.storage.from("chat-files").createSignedUrl(path, 600);
     if (data) window.open(data.signedUrl, "_blank");
@@ -105,7 +123,7 @@ function Chat() {
                 <div className={`min-w-0 max-w-[85%] sm:max-w-[75%] rounded-2xl px-3 py-2 text-sm [overflow-wrap:anywhere] ${mine ? "bg-gradient-brand text-primary-foreground" : "bg-muted"}`}>
                   {!mine && <div className="text-xs font-bold text-cyan mb-0.5">{m.sender_name}</div>}
                   {m.text && <div dir="auto">{fmt(m.text)}</div>}
-                  {m.attach_kind === "image" && m.attach_path ? <ChatImage path={m.attach_path} alt={m.attach_label ?? ""} onOpen={() => open(m.attach_path!)} /> : I && (
+                  {m.attach_kind === "voice" && m.attach_path ? <ChatVoice path={m.attach_path} /> : m.attach_kind === "image" && m.attach_path ? <ChatImage path={m.attach_path} alt={m.attach_label ?? ""} onOpen={() => open(m.attach_path!)} /> : I && (
                     <button disabled={!m.attach_path} onClick={() => m.attach_path && open(m.attach_path)} className="mt-2 flex max-w-full items-center gap-2 rounded-xl bg-background/30 p-2 text-xs text-start whitespace-normal [overflow-wrap:anywhere]">
                       <I className="size-4 shrink-0" />{m.attach_label}
                     </button>
@@ -117,9 +135,10 @@ function Chat() {
           <div ref={end} />
         </div>
         {err && <p className="px-4 text-xs text-flame">{err}</p>}
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-t p-2 sm:p-3">
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="grid shrink-0 grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-2 border-t p-2 sm:p-3">
           <input ref={file} type="file" accept="application/pdf,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
           <button type="button" title="Attach PDF or image (max 20 MB)" onClick={() => file.current?.click()} className="size-9 flex items-center justify-center rounded-lg hover:bg-muted"><Paperclip className="size-4" /></button>
+          <button type="button" title="Voice message" onClick={voice} className={`size-9 flex items-center justify-center rounded-lg ${rec ? "bg-flame text-white animate-pulse" : "hover:bg-muted"}`}>{rec ? <Square className="size-4" /> : <Mic className="size-4" />}</button>
           <input dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Message… (**bold**, _italic_)")} className="flex-1 min-w-0 rounded-xl bg-muted px-3 py-2 text-sm outline-none" />
           <button className="size-9 flex items-center justify-center rounded-lg bg-gradient-brand text-primary-foreground"><Send className="size-4" /></button>
         </form>
@@ -136,4 +155,10 @@ function ChatImage({ path, alt, onOpen }: { path: string; alt: string; onOpen: (
       {url ? <img src={url} alt={alt} loading="lazy" className="max-h-64 w-auto max-w-full object-contain" /> : <div className="h-40 w-48 animate-pulse" />}
     </button>
   );
+}
+
+function ChatVoice({ path }: { path: string }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => { let on = true; void supabase.storage.from("chat-files").createSignedUrl(path, 3600).then(({ data }) => { if (on && data) setUrl(data.signedUrl); }); return () => { on = false; }; }, [path]);
+  return url ? <audio controls src={url} className="mt-2 h-10 max-w-full" /> : <div className="mt-2 h-10 w-48 animate-pulse rounded-xl bg-background/30" />;
 }
